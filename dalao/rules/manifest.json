@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "description": "大佬 规则清单：唯一索引 + 默认开关 + 规则包。规则实现仍在 dalao/checks/*.py。",
+  "packs": {
+    "injection": [
+      "xss_reflect",
+      "sqli_error",
+      "path_traversal",
+      "ssrf_canary",
+      "form_injection",
+      "json_body_injection"
+    ],
+    "client": ["dom_xss_static"],
+    "auth": ["cookie_flags", "jwt_decode", "jwt_weak_secret"],
+    "supply": ["components"],
+    "exposure": ["sensitive_files", "admin_panel", "pii_exposure"]
+  },
+  "rules": [
+    {"id": "sensitive_files", "enabled": true, "pack": "exposure"},
+    {"id": "xss_reflect", "enabled": true, "pack": "injection"},
+    {"id": "admin_panel", "enabled": true, "pack": "exposure"},
+    {"id": "pii_exposure", "enabled": true, "pack": "exposure"},
+    {"id": "sqli_error", "enabled": true, "pack": "injection"},
+    {"id": "path_traversal", "enabled": true, "pack": "injection"},
+    {"id": "ssrf_canary", "enabled": true, "pack": "injection"},
+    {"id": "dom_xss_static", "enabled": true, "pack": "client"},
+    {"id": "cookie_flags", "enabled": true, "pack": "auth"},
+    {"id": "components", "enabled": true, "pack": "supply"},
+    {"id": "jwt_decode", "enabled": true, "pack": "auth"},
+    {"id": "jwt_weak_secret", "enabled": true, "pack": "auth"},
+    {"id": "form_injection", "enabled": true, "pack": "injection"},
+    {"id": "json_body_injection", "enabled": true, "pack": "injection"}
+  ]
+}

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# local runtime / virtualenv
+.dalao/
+.venv/
+.env
+.env.*
+!.env.example
+*.log
+*.tmp
+.dsh_probe.txt
+
+# 身份文件含真实凭证，绝不进版本库
+config/identities.json
+
+# 第三方参考代码 / 原始资料，不随本项目发布
+reference/
+框架说明.docx
+
+# 本地生成的报告 / 数据库
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3

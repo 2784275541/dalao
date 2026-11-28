@@ -1,0 +1,16 @@
+{
+  "category": "entry",
+  "title": "搜索参数存在反射型 XSS",
+  "detail": "向 /search 的 q 参数发送标记串 <dalao-xss-1>，响应体中原样回显且未做 HTML 实体编码；随后在浏览器中执行 document.cookie 被弹出。",
+  "severity": "medium",
+  "status": "vulnerability",
+  "evidence": [
+    {
+      "action": "发送 q=<dalao-xss-1> 到 /search",
+      "target": "http://127.0.0.1:8000/search?q=...",
+      "observed": "响应 200，body 原样包含 <dalao-xss-1>",
+      "request": "GET /search?q=<dalao-xss-1> HTTP/1.1",
+      "response": "HTTP/1.1 200 OK ... <dalao-xss-1>"
+    }
+  ]
+}

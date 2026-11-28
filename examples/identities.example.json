@@ -1,0 +1,29 @@
+{
+  "identities": [
+    {
+      "name": "anon",
+      "role": "anon"
+    },
+    {
+      "name": "userA",
+      "role": "low",
+      "cookies": {
+        "sid": "把浏览器里 userA 登录后的 sid 粘到这里"
+      }
+    },
+    {
+      "name": "userB",
+      "role": "low",
+      "cookies": {
+        "sid": "把浏览器里 userB 登录后的 sid 粘到这里"
+      }
+    },
+    {
+      "name": "admin",
+      "role": "high",
+      "headers": {
+        "Authorization": "env:DALAO_ADMIN_TOKEN"
+      }
+    }
+  ]
+}

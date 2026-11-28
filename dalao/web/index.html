@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>大佬 · 黑盒漏洞挖掘</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="pulse"></span>
+      <strong>大佬</strong>
+      <span class="sub">black-box vulnerability agent</span>
+    </div>
+    <div class="top-status">
+      <span id="phase" class="phase idle">待机</span>
+      <span id="elapsed" class="mono">0s</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel form-panel">
+      <h2>新扫描</h2>
+      <label>目标 URL <span class="req">必填</span>
+        <input id="target" value="http://127.0.0.1:8000" spellcheck="false">
+      </label>
+      <p class="hint">必填只有：目标、允许主机、允许端口。其余保持默认即可。</p>
+      <div class="row">
+        <label>工作挡位
+          <select id="gear">
+            <option value="standard">standard · 保守</option>
+            <option value="strong">strong · 强劲</option>
+            <option value="custom">custom · 自定义</option>
+          </select>
+        </label>
+        <label>Worker
+          <input id="workers" type="number" min="1" max="8" value="1">
+        </label>
+      </div>
+      <div class="row">
+        <label>最大轮数
+          <input id="rounds" type="number" min="1" max="300" value="60">
+        </label>
+        <label>规划器
+          <select id="planner">
+            <option value="heuristic">heuristic</option>
+            <option value="llm">llm</option>
+          </select>
+        </label>
+      </div>
+      <details class="left-advanced">
+        <summary>高级 / 文件路径（可选）</summary>
+        <label>Scope 文件
+          <input id="scope" value="config/scope.json" spellcheck="false">
+        </label>
+        <label>身份文件
+          <input id="identities" value="" placeholder="config/identities.json" spellcheck="false">
+        </label>
+        <p class="hint">一般不用改：Scope 由右侧表单生成；身份优先用右侧“身份 JSON”。</p>
+      </details>
+      <div class="actions">
+        <button id="start" class="primary">启动扫描</button>
+        <button id="stop" class="ghost" disabled>停止</button>
+      </div>
+      <p class="hint">
+        仅在 scope 允许的目标上运行。strong 只提高并发/速率/预算，不放宽边界。
+        LLM 规划需要环境变量配置模型。
+      </p>
+      <p id="form-error" class="error"></p>
+    </aside>
+
+    <section class="content">
+      <div class="panel scope-panel">
+        <details open>
+          <summary>Scope / 授权配置（表单填写，启动时使用）</summary>
+          <div class="scope-grid">
+            <label>授权方 <span class="optional">可选</span>
+              <input id="scope-authorized" placeholder="本机靶场 / 授权书编号">
+            </label>
+            <label>Engagement <span class="optional">可选</span>
+              <input id="scope-engagement" placeholder="local-lab-8001">
+            </label>
+            <label>允许主机（逗号、空格或换行） <span class="req">必填</span>
+              <input id="scope-hosts" placeholder="127.0.0.1, localhost, pikachou">
+            </label>
+            <label>允许端口（支持 8000-8005） <span class="req">必填</span>
+              <input id="scope-ports" placeholder="8000, 8001, 8888">
+            </label>
+            <label>允许协议 <span class="optional">可选</span>
+              <input id="scope-schemes" placeholder="http, https">
+            </label>
+            <label>允许方法 <span class="optional">可选</span>
+              <input id="scope-methods" placeholder="GET, HEAD, POST, OPTIONS">
+            </label>
+            <label>最大请求数 <span class="optional">可选</span>
+              <input id="scope-max-requests" type="number" min="1" value="800">
+            </label>
+            <label>每 host 速率 <span class="optional">可选</span>
+              <input id="scope-rate" type="number" min="0.1" step="0.1" value="5">
+            </label>
+            <label>端口扫描白名单 <span class="optional">可选</span>
+              <input id="scope-scan-ports" placeholder="8001">
+            </label>
+            <label class="scope-check">
+              <input id="scope-private" type="checkbox" checked>
+              允许内网 / 回环地址
+            </label>
+          </div>
+          <label>deny 路径正则（一行一个，可选）
+            <textarea id="scope-deny" class="short-text" placeholder="(?i)/(logout|delete-account|shutdown)"></textarea>
+          </label>
+          <div class="scope-tools">
+            <button id="sync-target" type="button" class="ghost">从目标补全</button>
+            <button id="apply-json" type="button" class="ghost">应用高级 JSON</button>
+            <button id="refresh-json" type="button" class="ghost">刷新高级 JSON</button>
+            <button id="load-scope" type="button" class="ghost">按路径加载</button>
+          </div>
+          <details>
+            <summary>高级 JSON（可选，只有表单覆盖不到的字段才需要改）</summary>
+            <textarea id="scope-json" spellcheck="false" placeholder="可选：完整 Scope JSON"></textarea>
+          </details>
+          <p id="scope-error" class="error"></p>
+          <p class="hint">主机、端口、方法、预算、deny 直接在表单里填；高级字段（OOB、浏览器、分析器开关等）再改 JSON。启动时写入 .dalao/web/scope.generated.json。</p>
+        </details>
+        <details>
+          <summary>身份 JSON（可选，启动时写入 .dalao/web/identities.generated.json）</summary>
+          <textarea id="identity-json" spellcheck="false" placeholder='{"identities":[{"name":"userA","role":"low","cookies":{"sid":"..."}}]}'></textarea>
+        </details>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><span class="label">阶段</span><strong id="kpi-phase">待机</strong></div>
+        <div class="kpi"><span class="label">请求</span><strong id="kpi-requests">0 / 0</strong></div>
+        <div class="kpi"><span class="label">LLM Token</span><strong id="kpi-tokens">0</strong></div>
+        <div class="kpi"><span class="label">漏洞 / 现象</span><strong id="kpi-findings">0 / 0</strong></div>
+        <div class="kpi"><span class="label">运行时长</span><strong id="kpi-elapsed">0s</strong></div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel">
+          <h2>Agent 状态</h2>
+          <div id="agents" class="agent-list"></div>
+        </div>
+        <div class="panel">
+          <h2>Token / 预算</h2>
+          <div class="token-total"><strong id="token-total">0</strong><span>token</span></div>
+          <div class="bar-row"><span>prompt</span><div class="bar"><i id="bar-prompt"></i></div><b id="num-prompt">0</b></div>
+          <div class="bar-row"><span>completion</span><div class="bar"><i id="bar-completion"></i></div><b id="num-completion">0</b></div>
+          <div class="bar-row"><span>请求预算</span><div class="bar"><i id="bar-budget"></i></div><b id="num-budget">0 / 0</b></div>
+          <p class="hint" id="token-hint">heuristic 规划不消耗 LLM token；请求预算仍受 scope 控制。</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>当前工作</h2>
+        <div id="workers" class="worker-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="tabs">
+          <button class="tab active" data-tab="results">成果</button>
+          <button class="tab" data-tab="facts">黑板事实</button>
+          <button class="tab" data-tab="intents">方向</button>
+          <button class="tab" data-tab="coverage">覆盖</button>
+          <button class="tab" data-tab="report">报告</button>
+        </div>
+        <div id="tab-content" class="tab-content"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "category": "entry",
+  "title": "首页搜索框存在反射型 XSS",
+  "detail": "访问首页时观察到异常输出，但没有做任何实际验证。",
+  "severity": "high",
+  "status": "vulnerability"
+}

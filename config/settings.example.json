@@ -1,0 +1,9 @@
+{
+  "database": ".dalao/board.db",
+  "audit_log": ".dalao/audit.jsonl",
+  "evidence_dir": ".dalao/evidence",
+  "lease_seconds": 90,
+  "heartbeat_seconds": 20,
+  "reason_model": "mock",
+  "metacog_model": "mock"
+}

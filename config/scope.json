@@ -1,0 +1,14 @@
+{
+  "engagement": "local-lab-demo",
+  "authorized_by": "请填写授权方与授权凭据（授权书编号 / 邮件 / 工单号）",
+  "note": "仅允许本文件列出的主机与端口；未列出的目标会被 EgressGuard 拒绝并写入审计日志",
+  "allow_hosts": ["127.0.0.1", "localhost"],
+  "allow_ports": [8000, 8777],
+  "allow_schemes": ["http"],
+  "allow_private_ranges": true,
+  "scan_ports": [8000],
+  "max_requests": 800,
+  "rate_per_host_rps": 5.0,
+  "methods": ["GET", "HEAD", "POST", "OPTIONS"],
+  "deny_path_regex": ["(?i)/(logout|delete-account|shutdown)"]
+}

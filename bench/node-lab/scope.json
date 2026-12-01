@@ -1,0 +1,20 @@
+{
+  "engagement": "node-acme-lab",
+  "authorized_by": "local lab",
+  "note": "本地 Node lab，仅允许 127.0.0.1:8141",
+  "allow_hosts": ["127.0.0.1", "localhost"],
+  "allow_ports": [8141],
+  "allow_schemes": ["http"],
+  "allow_private_ranges": true,
+  "scan_ports": [],
+  "max_requests": 800,
+  "rate_per_host_rps": 8.0,
+  "methods": ["GET", "HEAD", "POST", "OPTIONS"],
+  "deny_path_regex": ["(?i)/(logout|delete-account|shutdown)"],
+  "identity_probe_path": "/me",
+  "dirb_enabled": true,
+  "dirb_lists": ["common.txt", "quickhits.txt", "api.txt"],
+  "dirb_budget": 120,
+  "params_enabled": true,
+  "analyst_enabled": false
+}

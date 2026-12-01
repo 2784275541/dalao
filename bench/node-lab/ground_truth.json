@@ -1,0 +1,18 @@
+{
+  "engagement": "node-acme-lab",
+  "target": "http://127.0.0.1:8141",
+  "source": "bench/node-lab/server.js",
+  "notes": "本地 Node 教学靶场，10 个标注漏洞；不是真实业务系统。",
+  "items": [
+    {"id":"GT-01","type":"reflected_xss","url":"/search","param":"q"},
+    {"id":"GT-02","type":"form_reflected_xss","url":"/feedback","param":"comment"},
+    {"id":"GT-03","type":"error_sqli","url":"/item","param":"id"},
+    {"id":"GT-04","type":"json_body_sqli","url":"/api/search","param":"query"},
+    {"id":"GT-05","type":"ssrf","url":"/fetch","param":"url"},
+    {"id":"GT-06","type":"path_traversal","url":"/download","param":"file"},
+    {"id":"GT-07","type":"sensitive_file","url":"/.env","param":""},
+    {"id":"GT-08","type":"sensitive_file","url":"/.git/config","param":""},
+    {"id":"GT-09","type":"jwt_weak_secret","url":"/api/jwt","param":"token"},
+    {"id":"GT-10","type":"unauthorized_data","url":"/user?id=1","param":"id"}
+  ]
+}

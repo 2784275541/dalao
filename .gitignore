@@ -18,6 +18,7 @@ dist/
 
 # 身份文件含真实凭证，绝不进版本库
 config/identities.json
+bench/identities.generated.json
 
 # 第三方参考代码 / 原始资料，不随本项目发布
 reference/

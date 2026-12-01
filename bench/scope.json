@@ -1,0 +1,20 @@
+{
+  "engagement": "dalao-lab-identity-bench",
+  "authorized_by": "local lab",
+  "note": "本地 lab 评测 scope，含身份 probe 和确定性覆盖开关",
+  "allow_hosts": ["127.0.0.1", "localhost"],
+  "allow_ports": [8000, 8777],
+  "allow_schemes": ["http"],
+  "allow_private_ranges": true,
+  "scan_ports": [],
+  "max_requests": 800,
+  "rate_per_host_rps": 5.0,
+  "methods": ["GET", "HEAD", "POST", "OPTIONS"],
+  "deny_path_regex": ["(?i)/(logout|delete-account|shutdown)"],
+  "identity_probe_path": "/me",
+  "dirb_enabled": true,
+  "dirb_lists": ["common.txt", "quickhits.txt", "api.txt"],
+  "dirb_budget": 120,
+  "params_enabled": true,
+  "analyst_enabled": false
+}

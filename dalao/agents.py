@@ -28,6 +28,9 @@ STATIC_SUFFIXES = (
     ".svg", ".ico", ".woff", ".woff2", ".ttf", ".webp",
 )
 
+# 这些路径通常承载表单/输入，值得优先做一次 inspect（会触发 forms 检查）。
+FORM_HINTS = ("feedback", "contact", "login", "comment", "search", "subscribe")
+
 
 def _authz_score(url: str) -> int:
     """跨身份对比的优先级：数值越小越先打。
@@ -174,6 +177,41 @@ class ReasonAgent:
             )
             known.add(probe_target)
             pushed += 1
+
+        # 2.5) 表单/输入类入口优先 inspect：forms 检查只在 inspect 页面时运行。
+        # 注意：默认基线不因该启发式改变；它只在已有入口事实中挑选，不新增固定 seed。
+        form_pushed = 0
+        for fact in facts:
+            if form_pushed >= 3:
+                break
+            evidence = fact.get("evidence") or []
+            target_url = evidence[0].get("target", "") if evidence else ""
+            parts = urlsplit(target_url)
+            path = (parts.path or "").lower()
+            if not any(hint in path for hint in FORM_HINTS):
+                continue
+            inspect_target = f"GET {parts.path or '/'}"
+            if parts.query:
+                inspect_target += f"?{parts.query}"
+            if inspect_target in known:
+                continue
+            action = Action(
+                verb="probe",
+                target=inspect_target,
+                evidence_sink="evidence/probe",
+                success_criteria="对表单/输入入口完成一次 inspect 与 forms 检查",
+            )
+            if action.missing_fields():
+                continue
+            source_id = fact.get("id", "")
+            await _try_propose(
+                board,
+                _proposal(
+                    action, "reason", "client_sink", [source_id] if source_id else []
+                ),
+            )
+            known.add(inspect_target)
+            form_pushed += 1
 
         # 3) 配了身份时，对已发现的入口做跨身份对比
         if self.identities is not None and self.identities.real():
@@ -520,6 +558,7 @@ class _LLMPlannerBase:
         self.identities = identities
         self.calls = 0
         self.dropped = 0
+        self.skipped_duplicates = 0
         self.last_note = ""
 
     def _system(self) -> str:
@@ -552,6 +591,14 @@ class _LLMPlannerBase:
             raise LLMError("模型输出缺少 intents 数组")
 
         self.last_note = str(data.get("note", ""))[:200]
+        existing = await board.list_intents(None, limit=1000)
+        known = {
+            (
+                str((item.get("action") or {}).get("verb", "")).strip(),
+                str((item.get("action") or {}).get("target", "")).strip(),
+            )
+            for item in existing
+        }
         accepted = 0
         rejected = 0
         for item in raw[: self.max_intents]:
@@ -567,10 +614,16 @@ class _LLMPlannerBase:
             if action.missing_fields() or not _valid_target(action.target):
                 rejected += 1
                 continue
+            key = (action.verb, action.target)
+            if key in known:
+                # 同一 verb+target 已经在黑板上出现过：不重复花预算。
+                self.skipped_duplicates += 1
+                continue
             dimension = str(item.get("dimension", "")).strip()
             await _try_propose(
                 board, _proposal(action, f"{self.role}-llm", dimension)
             )
+            known.add(key)
             accepted += 1
 
         self.dropped += rejected

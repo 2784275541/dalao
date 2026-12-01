@@ -289,6 +289,7 @@ async def run_scan(
 
     reason_proposals = 0
     metacog_proposals = 0
+    coverage_seed_proposals = 0
     analyst_calls = 0
     analyst_observations = 0
     analyst_intents = 0
@@ -427,10 +428,23 @@ async def run_scan(
             await reason.propose(board, target)
         except LLMError as exc:
             llm_errors += 1
+            degraded = True
             if verbose:
-                print(f"[模型] 初始规划失败：{exc}")
-            _degrade("模型不可用")
-            await reason.propose(board, target)
+                print(f"[模型] 初始规划失败：{exc}，本次改用确定性种子")
+            await heuristic_reason.propose(board, target)
+
+        # LLM 初始方向之后补一轮确定性覆盖种子：模型可以决定“先打哪里”，
+        # 但不能把敏感文件、表单、参数等固定检查整体跳过。
+        if planner == "llm":
+            try:
+                extra = await heuristic_reason.propose(board, target)
+                extra += await heuristic_metacog.propose(board, target)
+                coverage_seed_proposals += extra
+                if verbose and extra:
+                    print(f"[覆盖] 初始补种 {extra} 条确定性方向")
+            except Exception as exc:  # noqa: BLE001
+                if verbose:
+                    print(f"[覆盖] 初始补种失败：{type(exc).__name__}: {exc}")
 
         for round_index in range(rounds):
             await board.sweep()
@@ -490,10 +504,10 @@ async def run_scan(
                 progressed = await reason.propose(board, target)
             except LLMError as exc:
                 llm_errors += 1
+                degraded = True
                 if verbose:
-                    print(f"[模型] Reason 规划失败：{exc}")
-                _degrade("Reason 规划失败")
-                progressed = await reason.propose(board, target)
+                    print(f"[模型] Reason 规划失败：{exc}，本轮改用确定性种子")
+                progressed = await heuristic_reason.propose(board, target)
 
             reason_proposals += progressed
             if progressed:
@@ -505,10 +519,10 @@ async def run_scan(
                 diverged = await metacog.propose(board, target)
             except LLMError as exc:
                 llm_errors += 1
+                degraded = True
                 if verbose:
-                    print(f"[模型] Metacog 规划失败：{exc}")
-                _degrade("Metacog 规划失败")
-                diverged = await metacog.propose(board, target)
+                    print(f"[模型] Metacog 规划失败：{exc}，本轮改用确定性发散")
+                diverged = await heuristic_metacog.propose(board, target)
             emit("metacog", round=round_index)
 
             metacog_proposals += diverged
@@ -516,6 +530,23 @@ async def run_scan(
                 if verbose:
                     print(f"[{round_index + 1:02d}] Metacog 新增 {diverged} 个方向")
                 continue
+
+            # LLM 可能过早判断“没有方向了”。在真正收敛前补一遍确定性覆盖，
+            # 防止模型跳过 dirb/敏感文件/表单/参数等固定检查。
+            if planner == "llm":
+                try:
+                    extra = await heuristic_reason.propose(board, target)
+                    extra += await heuristic_metacog.propose(board, target)
+                    coverage_seed_proposals += extra
+                    if extra:
+                        if verbose:
+                            print(
+                                f"[{round_index + 1:02d}] 覆盖补种 {extra} 个方向"
+                            )
+                        continue
+                except Exception as exc:  # noqa: BLE001
+                    if verbose:
+                        print(f"[覆盖] 补种失败：{type(exc).__name__}: {exc}")
 
             # 观察-反思 Agent：完全空转时补一轮，带冷却与调用上限
             emit("analyst", round=round_index)
@@ -542,6 +573,7 @@ async def run_scan(
             "stop_reason": stopped or "",
             "reason_proposals": reason_proposals,
             "metacog_proposals": metacog_proposals,
+            "coverage_seed_proposals": coverage_seed_proposals,
             "analyst": {
                 "enabled": scope.analyst_enabled,
                 "calls": analyst_calls,

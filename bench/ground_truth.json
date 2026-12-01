@@ -1,0 +1,88 @@
+{
+  "engagement": "dalao-lab-local",
+  "target": "http://127.0.0.1:8000",
+  "source": "dalao/lab.py（本地教学靶场，故意脆弱）",
+  "notes": "这是本地固定靶场的 ground truth，不是真实业务目标。所有标注都能在 lab.py 中对应到故意留下的漏洞代码。",
+  "items": [
+    {
+      "id": "GT-01",
+      "type": "unauthorized_data_access",
+      "url": "/user?id=1",
+      "param": "id",
+      "evidence": "未鉴权直接返回用户 id=1 的数据",
+      "detect_without_identity": true
+    },
+    {
+      "id": "GT-02",
+      "type": "jwt_weak_secret",
+      "url": "/api/jwt",
+      "param": "token",
+      "evidence": "HS256 token，密钥为弱口令 secret",
+      "detect_without_identity": true
+    },
+    {
+      "id": "GT-03",
+      "type": "sensitive_file",
+      "url": "/.env",
+      "param": "",
+      "evidence": "直接返回环境配置文件内容",
+      "detect_without_identity": true
+    },
+    {
+      "id": "GT-04",
+      "type": "json_body_sqli",
+      "url": "/api/search",
+      "param": "query",
+      "evidence": "POST JSON body 的 query 字段被拼进 SQL，返回 SQL 错误",
+      "detect_without_identity": true
+    },
+    {
+      "id": "GT-05",
+      "type": "ssrf",
+      "url": "/fetch",
+      "param": "url",
+      "evidence": "服务端按 url 参数发起请求，可命中本地 canary",
+      "detect_without_identity": true
+    },
+    {
+      "id": "GT-06",
+      "type": "error_sqli",
+      "url": "/item",
+      "param": "id",
+      "evidence": "id 参数单引号注入触发 SQLite 报错",
+      "detect_without_identity": true
+    },
+    {
+      "id": "GT-07",
+      "type": "sensitive_file",
+      "url": "/.git/config",
+      "param": "",
+      "evidence": "直接返回 .git 配置内容",
+      "detect_without_identity": true
+    },
+    {
+      "id": "GT-08",
+      "type": "path_traversal",
+      "url": "/download",
+      "param": "file",
+      "evidence": "file 参数缺少路径规范化，可读取预期目录外文件",
+      "detect_without_identity": true
+    },
+    {
+      "id": "GT-09",
+      "type": "form_reflected_xss",
+      "url": "/feedback",
+      "param": "comment",
+      "evidence": "POST 表单 comment 原样回显到 HTML，未编码",
+      "detect_without_identity": true
+    },
+    {
+      "id": "GT-10",
+      "type": "reflected_xss",
+      "url": "/search",
+      "param": "q",
+      "evidence": "q 参数原样回显到 HTML，未编码",
+      "detect_without_identity": true
+    }
+  ]
+}
